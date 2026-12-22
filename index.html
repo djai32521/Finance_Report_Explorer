@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 재무 리포트 탐색기 — Google AI Studio(Gemini)로 만든 장부 분석·자연어 질의 앱</title>
+<meta name="description" content="엑셀·CSV·구글 시트 장부를 올리면 Gemini가 재무 스토리를 쓰고, 탐색기와 자연어 질의 스튜디오로 매출·비용·순이익을 분석해 주는 무료 웹앱. 한국어/영어 지원, 서버 없이 브라우저에서 동작.">
+<meta name="keywords" content="재무 분석, 재무제표, 장부 분석, 손익 분석, 엑셀 분석, CSV 분석, 자연어 질의, Google AI Studio, Gemini API, AI 앱, finance report, natural language query">
+<link rel="canonical" href="https://djai32521.github.io/Finance_Report_Explorer/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="AI 재무 리포트 탐색기 — Gemini 재무 스토리 & 자연어 질의">
+<meta property="og:description" content="엑셀·CSV 장부 → 재무 스토리 · 탐색기 · 자연어 질의. 무료, 설치 없음.">
+<meta property="og:url" content="https://djai32521.github.io/Finance_Report_Explorer/">
+<meta property="og:image" content="https://djai32521.github.io/Finance_Report_Explorer/og.png">
+<meta name="theme-color" content="#1e3a8a">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>">
+<link rel="stylesheet" href="styles.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"AI 재무 리포트 탐색기 (Finance Report Explorer)","url":"https://djai32521.github.io/Finance_Report_Explorer/","applicationCategory":"FinanceApplication","operatingSystem":"Web","inLanguage":["ko","en"],"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"description":"Google AI Studio의 Gemini API로 엑셀·CSV 장부를 재무 스토리, 탐색기, 자연어 질의 스튜디오로 바꿔 주는 웹앱"}
+</script>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo">📊</span><div><b data-i18n="appName">AI 재무 리포트 탐색기</b><small data-i18n="tagline">Google AI Studio · Gemini로 만든 장부 분석</small></div></div>
+  <div class="tools">
+    <button id="langBtn" class="ghost" aria-label="language">EN</button>
+    <button id="keyBtn" class="ghost" data-i18n="apiKey">API 키</button>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <h1 data-i18n="heroTitle"></h1>
+    <p data-i18n="heroSub"></p>
+  </section>
+
+  <section class="card drop" id="drop">
+    <input type="file" id="file" accept=".csv,.tsv,.txt,.xlsx,.xls" hidden>
+    <div class="dropIn">
+      <div class="big">📒</div>
+      <b data-i18n="dropTitle"></b>
+      <span data-i18n="dropSub"></span>
+      <div class="row">
+        <button id="pickBtn" class="primary" data-i18n="pick"></button>
+        <button id="pasteBtn" class="ghost" data-i18n="paste"></button>
+        <button id="demoBtn" class="ghost" data-i18n="demo"></button>
+        <button id="sampleBtn" class="ghost sm" data-i18n="sampleCsv"></button>
+      </div>
+    </div>
+    <div id="pasteBox" class="pasteBox" hidden>
+      <textarea id="pasteIn" rows="6" data-ph="pastePh"></textarea>
+      <div class="row end"><button id="pasteGo" class="primary sm" data-i18n="pasteGo"></button></div>
+    </div>
+  </section>
+
+  <section class="card mapCard" id="mapCard" hidden>
+    <div class="head"><h3 data-i18n="mapping"></h3><span id="dsInfo" class="muted"></span></div>
+    <div class="mapGrid" id="mapGrid"></div>
+  </section>
+
+  <section class="kpis" id="kpis"></section>
+
+  <section class="grid2">
+    <div class="card"><h3 data-i18n="trend"></h3><div id="trendChart" class="chart"></div></div>
+    <div class="card"><h3 data-i18n="costMix"></h3><div id="mixChart" class="chart"></div></div>
+  </section>
+
+  <nav class="tabs" role="tablist">
+    <button data-tab="story" class="on" data-i18n="tabStory"></button>
+    <button data-tab="explore" data-i18n="tabExplore"></button>
+    <button data-tab="ask" data-i18n="tabAsk"></button>
+  </nav>
+
+  <section class="card tab" id="tab-story">
+    <div class="head">
+      <div><h3 data-i18n="storyTitle"></h3><p class="muted small" data-i18n="storySub"></p></div>
+      <button id="storyBtn" class="primary sm" data-i18n="genStory"></button>
+    </div>
+    <div id="story"></div>
+  </section>
+
+  <section class="card tab" id="tab-explore" hidden>
+    <div class="head">
+      <h3 data-i18n="exploreTitle"></h3>
+      <div class="row">
+        <label class="lbl"><span data-i18n="groupBy"></span><select id="exGroup"></select></label>
+        <label class="lbl"><span data-i18n="measure"></span><select id="exType"></select></label>
+        <label class="lbl"><span data-i18n="from"></span><select id="exFrom"></select></label>
+        <label class="lbl"><span data-i18n="to"></span><select id="exTo"></select></label>
+      </div>
+    </div>
+    <div class="grid2 tight">
+      <div id="exBars"></div>
+      <div class="tablewrap"><table id="exTable"></table></div>
+    </div>
+    <div class="head mt">
+      <h3 data-i18n="ledger"></h3>
+      <div class="row"><input id="exSearch" type="search" data-ph="searchPh"><button id="csvBtn" class="ghost sm">CSV</button></div>
+    </div>
+    <div class="tablewrap ledger"><table id="ledger"></table></div>
+  </section>
+
+  <section class="card tab" id="tab-ask" hidden>
+    <h3 data-i18n="askTitle"></h3>
+    <p class="muted small" data-i18n="askSub"></p>
+    <form id="askForm" class="askRow">
+      <input id="askIn" autocomplete="off" data-ph="askPh">
+      <button class="primary" data-i18n="askBtn"></button>
+    </form>
+    <div id="chips" class="chips"></div>
+    <div id="answer"></div>
+  </section>
+</main>
+
+<footer>
+  <span data-i18n="foot"></span>
+  <a href="https://github.com/djai32521/Finance_Report_Explorer" target="_blank" rel="noopener">GitHub</a>
+</footer>
+
+<dialog id="keyDlg">
+  <form method="dialog">
+    <h3 data-i18n="keyTitle">Gemini API 키 설정</h3>
+    <p class="muted" data-i18n="keyHelp"></p>
+    <label>API Key<input id="keyIn" type="password" placeholder="AIza..." autocomplete="off"></label>
+    <label><span data-i18n="model">모델</span><input id="modelIn" placeholder="gemini-2.5-flash"></label>
+    <div class="row end"><button value="cancel" class="ghost" data-i18n="cancel">취소</button><button id="keySave" value="ok" class="primary" data-i18n="save">저장</button></div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast"></div>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
